@@ -1,0 +1,8 @@
+{
+  "name": "Remix ContentForge AI",
+  "description": "AI-powered SEO content generation platform powered by Google Gemini API with SERP-optimized articles, bulk generation, live content scoring, brand voices, rewriter, and integrations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

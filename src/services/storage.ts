@@ -284,6 +284,10 @@ export const storage = {
     return JSON.parse(raw);
   },
 
+  setUser(user: User): void {
+    localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
+  },
+
   // Workspaces
   getWorkspaces(): Workspace[] {
     const raw = localStorage.getItem(STORAGE_KEYS.WORKSPACES);

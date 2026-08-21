@@ -16,6 +16,7 @@ import {
 import confetti from 'canvas-confetti';
 import { Workspace } from '../types';
 import { storage, OFFICIAL_BANK_DETAILS } from '../services/storage';
+import { firebaseService } from '../services/firebase';
 
 interface PricingModalProps {
   workspace: Workspace;
@@ -149,24 +150,63 @@ export const PricingModal: React.FC<PricingModalProps> = ({
     }
   };
 
-  const handleCompleteCheckout = () => {
+  const handleCompleteCheckout = async () => {
     if (!selectedPlanForCheckout) return;
+    if (paymentTab !== 'bank') {
+      alert('This payment method is currently under maintenance. Please select NayaPay / Direct Bank Transfer to complete your upgrade.');
+      return;
+    }
     setIsProcessing(true);
+
+    const currentUser = storage.getUser();
+    const finalAmount = couponApplied
+      ? (billingCycle === 'yearly' ? Math.round(selectedPlanForCheckout.yearlyTotal * 0.75) : Math.round(selectedPlanForCheckout.monthlyPrice * 0.75))
+      : (billingCycle === 'yearly' ? selectedPlanForCheckout.yearlyTotal : selectedPlanForCheckout.monthlyPrice);
+
+    const txReference = bankTxRef.trim() || `NAYA-${Date.now().toString().slice(-6)}`;
+
+    // Save pending payment request to Firebase Firestore for Admin approval
+    try {
+      await firebaseService.submitPaymentRequest({
+        userId: currentUser.id || workspace.id,
+        userEmail: currentUser.email || 'customer@contentforge.ai',
+        userName: currentUser.name || 'Valued Customer',
+        planId: selectedPlanForCheckout.id,
+        planName: selectedPlanForCheckout.name,
+        amount: finalAmount,
+        currency: 'USD',
+        paymentMethod: 'bank',
+        accountName: OFFICIAL_BANK_DETAILS.accountName,
+        accountNumber: OFFICIAL_BANK_DETAILS.accountNumber,
+        iban: OFFICIAL_BANK_DETAILS.iban,
+        txRef: txReference,
+        creditsToAdd: selectedPlanForCheckout.articles,
+      });
+
+      // Update local user status to indicate pending admin review
+      const pendingUser = {
+        ...currentUser,
+        plan: `Pending Approval (${selectedPlanForCheckout.name})`,
+      };
+      storage.setUser(pendingUser);
+    } catch (err) {
+      console.warn('Firebase payment recording fallback:', err);
+    }
+
     setTimeout(() => {
-      storage.addCredits(workspace.id, selectedPlanForCheckout.articles, `Subscription: ${selectedPlanForCheckout.name}`);
-      const ws = storage.getWorkspace(workspace.id);
-      if (ws) {
-        ws.plan = selectedPlanForCheckout.id === 'starter' ? 'starter' : selectedPlanForCheckout.id === 'pro' ? 'pro' : 'agency';
-        storage.saveWorkspace(ws);
-      }
       onPlanUpdated();
       setIsProcessing(false);
       try {
-        confetti({ particleCount: 120, spread: 90 });
+        confetti({ particleCount: 80, spread: 70 });
       } catch (e) {}
+      
+      alert(
+        `🎉 Payment Submitted Successfully!\n\nPlan: ${selectedPlanForCheckout.name}\nAmount: $${finalAmount}.00\nTransaction Reference: ${txReference}\nAccount: ${OFFICIAL_BANK_DETAILS.accountName} (${OFFICIAL_BANK_DETAILS.accountNumber})\n\nYour request has been submitted to Master Admin (zhaeerabbas01@gmail.com). Once approved in the Admin Control Panel, your plan will be active and +${selectedPlanForCheckout.articles} article credits will be immediately added to your account.`
+      );
+      
       setSelectedPlanForCheckout(null);
       onClose();
-    }, 800);
+    }, 900);
   };
 
   return (
@@ -271,39 +311,41 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                     }`}
                   >
                     <Building className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>Bank / IBAN / NayaPay</span>
+                    <span>NayaPay / Direct Bank (Active)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setPaymentTab('card')}
                     className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center space-x-1.5 ${
-                      paymentTab === 'card' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                      paymentTab === 'card' ? 'bg-white text-slate-800 shadow-xs' : 'text-slate-500 hover:text-slate-700'
                     }`}
                   >
-                    <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>Credit Card</span>
+                    <CreditCard className="w-3.5 h-3.5 text-slate-400" />
+                    <span>Card (Coming Soon)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setPaymentTab('paypal')}
                     className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center space-x-1.5 ${
-                      paymentTab === 'paypal' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                      paymentTab === 'paypal' ? 'bg-white text-slate-800 shadow-xs' : 'text-slate-500 hover:text-slate-700'
                     }`}
                   >
-                    <span className="text-blue-700 font-extrabold italic text-xs">Pay</span>
-                    <span className="text-sky-500 font-extrabold italic text-xs">Pal</span>
+                    <span className="text-slate-400 font-extrabold italic text-xs">PayPal (Coming Soon)</span>
                   </button>
                 </div>
 
                 {paymentTab === 'bank' ? (
                   <div className="space-y-3.5">
-                    <div className="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100 text-xs text-indigo-900 space-y-1">
-                      <div className="font-bold flex items-center justify-between text-indigo-950">
-                        <span>Official Payment Account (Direct Bank / Raast / NayaPay)</span>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-extrabold text-[10px]">Verified Account</span>
+                    <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-950 space-y-1">
+                      <div className="font-bold flex items-center justify-between text-emerald-950">
+                        <span className="flex items-center space-x-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Official NayaPay & Direct Bank Account</span>
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-800 font-black text-[10px]">Active & Verified</span>
                       </div>
-                      <p className="text-[11px] text-indigo-700">
-                        Transfer the subscription amount to the official account below via NayaPay, SadaPay, Raast ID, or any banking app.
+                      <p className="text-[11px] text-emerald-800">
+                        Transfer the amount to the official account below via <strong>NayaPay</strong>, <strong>SadaPay</strong>, <strong>Raast ID</strong>, or any Banking app. Enter your Transaction Reference ID below for immediate Admin approval.
                       </p>
                     </div>
 
@@ -326,7 +368,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                     {/* Account Number */}
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Account Number / Mobile Number</span>
+                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">NayaPay / Mobile Account Number</span>
                         <span className="text-xs font-mono font-bold text-slate-900">{OFFICIAL_BANK_DETAILS.accountNumber}</span>
                       </div>
                       <button
@@ -342,7 +384,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                     {/* IBAN */}
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">IBAN (International Bank Account Number)</span>
+                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Official IBAN (Raast / Interbank)</span>
                         <span className="text-xs font-mono font-bold text-indigo-700 tracking-wider break-all">{OFFICIAL_BANK_DETAILS.iban}</span>
                       </div>
                       <button
@@ -356,68 +398,56 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                     </div>
 
                     {/* Transaction Reference / Proof Input */}
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Transaction ID / Sender Name / Reference (Optional)
+                    <div className="space-y-1">
+                      <label className="block text-xs font-bold text-slate-800">
+                        Transaction Reference ID / Sender Mobile Number <span className="text-rose-600">*</span>
                       </label>
                       <input
                         type="text"
                         value={bankTxRef}
                         onChange={(e) => setBankTxRef(e.target.value)}
-                        placeholder="e.g. TRX-9823412 or Sender Name"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:border-indigo-600 outline-none"
+                        placeholder="e.g. TRX-9823412 or 03078748942 / Usman"
+                        required
+                        className="w-full px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/20 text-xs font-semibold focus:border-indigo-600 outline-none"
                       />
+                      <p className="text-[10px] text-slate-500">
+                        Admin will match this transaction ID in the Admin Panel to activate your plan and deposit credits.
+                      </p>
                     </div>
                   </div>
                 ) : paymentTab === 'card' ? (
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">Card Number</label>
-                      <input
-                        type="text"
-                        value={cardNumber}
-                        onChange={(e) => setCardNumber(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-indigo-600 outline-none"
-                      />
+                  <div className="p-8 rounded-2xl bg-amber-50/80 border border-amber-200 text-center space-y-3">
+                    <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto font-bold">
+                      <CreditCard className="w-5 h-5" />
                     </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">Name on Card</label>
-                      <input
-                        type="text"
-                        value={cardName}
-                        onChange={(e) => setCardName(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-indigo-600 outline-none"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Expiry Date</label>
-                        <input
-                          type="text"
-                          value={cardExpiry}
-                          onChange={(e) => setCardExpiry(e.target.value)}
-                          placeholder="MM/YY"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-indigo-600 outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">CVV / CVC</label>
-                        <input
-                          type="text"
-                          value={cardCvv}
-                          onChange={(e) => setCardCvv(e.target.value)}
-                          placeholder="123"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-indigo-600 outline-none"
-                        />
-                      </div>
-                    </div>
+                    <h5 className="font-bold text-slate-900 text-sm">Credit Card Gateway — Coming Soon</h5>
+                    <p className="text-xs text-slate-600 max-w-sm mx-auto">
+                      International Card processing is currently undergoing scheduled compliance maintenance. Please use <strong>NayaPay / Direct Bank Transfer</strong> for instant activation.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentTab('bank')}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors inline-block"
+                    >
+                      Switch to NayaPay (Active)
+                    </button>
                   </div>
                 ) : (
-                  <div className="p-8 rounded-2xl bg-blue-50/60 border border-blue-200 text-center space-y-3">
-                    <p className="text-xs font-medium text-slate-700">
-                      You will be securely redirected to PayPal to authorize the subscription.
+                  <div className="p-8 rounded-2xl bg-amber-50/80 border border-amber-200 text-center space-y-3">
+                    <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto font-bold">
+                      <Lock className="w-5 h-5 text-amber-600" />
+                    </div>
+                    <h5 className="font-bold text-slate-900 text-sm">PayPal Checkout — Coming Soon</h5>
+                    <p className="text-xs text-slate-600 max-w-sm mx-auto">
+                      PayPal integration is currently under maintenance. Please select <strong>NayaPay / Direct Bank Transfer</strong> to submit your subscription for Admin approval.
                     </p>
-                    <div className="text-xs font-bold text-blue-700">PayPal Express Checkout Ready</div>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentTab('bank')}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors inline-block"
+                    >
+                      Switch to NayaPay (Active)
+                    </button>
                   </div>
                 )}
 
@@ -454,29 +484,39 @@ export const PricingModal: React.FC<PricingModalProps> = ({
 
               {/* Complete Purchase Button */}
               <div className="pt-6 space-y-3">
-                <button
-                  type="button"
-                  onClick={handleCompleteCheckout}
-                  disabled={isProcessing}
-                  className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center space-x-2"
-                >
-                  {isProcessing ? (
-                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  ) : (
-                    <>
-                      <span>
-                        Subscribe to {selectedPlanForCheckout.name} ($
-                        {couponApplied
-                          ? (billingCycle === 'yearly' ? Math.round(selectedPlanForCheckout.yearlyTotal * 0.75) : Math.round(selectedPlanForCheckout.monthlyPrice * 0.75))
-                          : (billingCycle === 'yearly' ? selectedPlanForCheckout.yearlyTotal : selectedPlanForCheckout.monthlyPrice)
-                        })
-                      </span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-                <p className="text-[11px] text-center text-slate-400 leading-tight">
-                  By clicking Subscribe, you agree to automatic renewal. You can cancel with 1-click in account settings anytime.
+                {paymentTab === 'bank' ? (
+                  <button
+                    type="button"
+                    onClick={handleCompleteCheckout}
+                    disabled={isProcessing}
+                    className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center space-x-2"
+                  >
+                    {isProcessing ? (
+                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                      <>
+                        <span>
+                          Submit NayaPay Payment for Approval ($
+                          {couponApplied
+                            ? (billingCycle === 'yearly' ? Math.round(selectedPlanForCheckout.yearlyTotal * 0.75) : Math.round(selectedPlanForCheckout.monthlyPrice * 0.75))
+                            : (billingCycle === 'yearly' ? selectedPlanForCheckout.yearlyTotal : selectedPlanForCheckout.monthlyPrice)
+                          }.00)
+                        </span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPaymentTab('bank')}
+                    className="w-full py-3.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm transition-all flex items-center justify-center space-x-2"
+                  >
+                    <span>This Method is Coming Soon — Click to Use NayaPay</span>
+                  </button>
+                )}
+                <p className="text-[11px] text-center text-slate-500 leading-tight">
+                  Admin will verify your NayaPay transfer and approve +{selectedPlanForCheckout.articles} articles in your account immediately.
                 </p>
               </div>
             </div>

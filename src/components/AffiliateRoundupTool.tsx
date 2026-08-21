@@ -19,6 +19,7 @@ import confetti from 'canvas-confetti';
 import { Document, Workspace } from '../types';
 import { api } from '../services/api';
 import { storage } from '../services/storage';
+import { firebaseService } from '../services/firebase';
 
 interface AffiliateRoundupToolProps {
   workspace: Workspace;
@@ -103,9 +104,22 @@ export const AffiliateRoundupTool: React.FC<AffiliateRoundupToolProps> = ({
   const handleGenerate = async () => {
     if (!productCategory || !targetKeyword || products.length === 0) return;
 
-    if (workspace.creditsRemaining < 1) {
+    // Check user quota & credits
+    const currentUser = storage.getUser();
+    const usageCheck = await firebaseService.recordArticleUsage(
+      currentUser.id || workspace.id,
+      currentUser.email || 'user@example.com',
+      currentUser.name || 'User'
+    );
+
+    if (!usageCheck.allowed) {
+      alert(usageCheck.message || 'Free trial limit reached (2/2 articles used). Please upgrade or add credits via NayaPay to continue generating.');
       onOpenPricing();
       return;
+    }
+
+    if (usageCheck.updatedUser) {
+      storage.setUser(usageCheck.updatedUser);
     }
 
     setIsGenerating(true);

@@ -62,6 +62,7 @@ import {
 } from '../types';
 import { api } from '../services/api';
 import { storage } from '../services/storage';
+import { firebaseService } from '../services/firebase';
 import { TitleSuggestionsModal } from './TitleSuggestionsModal';
 import { SuperPageWorkspace } from './SuperPageWorkspace';
 
@@ -369,11 +370,29 @@ export const ArticleGenerator: React.FC<ArticleGeneratorProps> = ({
   };
 
   // Core Streaming Execution
-  const executeStreamingGeneration = (overrides?: {
+  const executeStreamingGeneration = async (overrides?: {
     topic: string;
     targetKeyword: string;
     customOutline?: ArticleOutline;
   }) => {
+    // 1. Quota & Credit Verification (2 Free Articles, then pay)
+    const currentUser = storage.getUser();
+    const usageCheck = await firebaseService.recordArticleUsage(
+      currentUser.id || workspace.id,
+      currentUser.email || 'user@example.com',
+      currentUser.name || 'User'
+    );
+
+    if (!usageCheck.allowed) {
+      alert(usageCheck.message || 'Free article trial limit reached (2/2 articles used). Please upgrade your plan or add credits to continue generating.');
+      onOpenPricing();
+      return;
+    }
+
+    if (usageCheck.updatedUser) {
+      storage.setUser(usageCheck.updatedUser);
+    }
+
     setStage('generating');
     setGenerationError(null);
     setStatusMessage('Connecting to Ultra-Fast Neural AI Engine...');
@@ -772,30 +791,6 @@ export const ArticleGenerator: React.FC<ArticleGeneratorProps> = ({
                 <span>Run</span>
               </button>
             </div>
-          </div>
-
-          {/* Saved Templates Bar */}
-          <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs text-slate-600">
-            <span className="font-medium">
-              {savedTemplates.length > 0
-                ? `${savedTemplates.length} Saved Templates Available`
-                : 'Saved templates will appear here.'}
-            </span>
-            {savedTemplates.length > 0 && (
-              <select
-                onChange={(e) => {
-                  if (e.target.value) setTitle(e.target.value);
-                }}
-                className="px-3 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
-              >
-                <option value="">Load Template...</option>
-                {savedTemplates.map((tpl, i) => (
-                  <option key={i} value={tpl}>
-                    {tpl}
-                  </option>
-                ))}
-              </select>
-            )}
           </div>
 
           {/* SECTION: Main Keyword & Title Inputs */}

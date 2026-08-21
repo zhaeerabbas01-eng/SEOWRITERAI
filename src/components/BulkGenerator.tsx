@@ -27,6 +27,7 @@ import {
 } from '../types';
 import { api } from '../services/api';
 import { storage } from '../services/storage';
+import { firebaseService } from '../services/firebase';
 
 interface BulkGeneratorProps {
   workspace: Workspace;
@@ -130,6 +131,30 @@ Why TypeScript Dominates Enterprise Web Development, enterprise typescript, type
     for (let i = 0; i < updatedJob.items.length; i++) {
       const item = updatedJob.items[i];
       if (item.status === 'completed') continue;
+
+      // Check quota/credits per item
+      const currentUser = storage.getUser();
+      const usageCheck = await firebaseService.recordArticleUsage(
+        currentUser.id || workspace.id,
+        currentUser.email || 'user@example.com',
+        currentUser.name || 'User'
+      );
+
+      if (!usageCheck.allowed) {
+        item.status = 'failed';
+        item.error = 'Free trial or credits limit reached. Please upgrade via NayaPay.';
+        updatedJob.status = 'paused';
+        storage.saveBulkJob(updatedJob);
+        setActiveJob({ ...updatedJob });
+        setIsProcessing(false);
+        alert('Credits Exhausted: You have used your available free trial / credits. Please upgrade or submit payment to continue.');
+        onOpenPricing();
+        return;
+      }
+
+      if (usageCheck.updatedUser) {
+        storage.setUser(usageCheck.updatedUser);
+      }
 
       item.status = 'processing';
       item.progress = 25;

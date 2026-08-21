@@ -16,6 +16,7 @@ import remarkGfm from 'remark-gfm';
 import { Document, Workspace } from '../types';
 import { api } from '../services/api';
 import { storage } from '../services/storage';
+import { firebaseService } from '../services/firebase';
 
 interface RewriterToolProps {
   workspace: Workspace;
@@ -77,9 +78,22 @@ export const RewriterTool: React.FC<RewriterToolProps> = ({
   const handleRewrite = async () => {
     if (!originalText.trim()) return;
 
-    if (workspace.creditsRemaining < 1) {
+    // Check user quota & credits
+    const currentUser = storage.getUser();
+    const usageCheck = await firebaseService.recordArticleUsage(
+      currentUser.id || workspace.id,
+      currentUser.email || 'user@example.com',
+      currentUser.name || 'User'
+    );
+
+    if (!usageCheck.allowed) {
+      alert(usageCheck.message || 'Free article trial limit reached (2/2 articles used). Please upgrade or add credits via NayaPay to continue.');
       onOpenPricing();
       return;
+    }
+
+    if (usageCheck.updatedUser) {
+      storage.setUser(usageCheck.updatedUser);
     }
 
     setIsRewriting(true);

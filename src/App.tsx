@@ -12,9 +12,13 @@ import { DocumentLibrary } from './components/DocumentLibrary';
 import { PricingModal } from './components/PricingModal';
 import { SerpResearchModal } from './components/SerpResearchModal';
 import { LandingPage } from './components/LandingPage';
-import { BrandVoice, Document, Integration, Workspace } from './types';
+import { AnalyticsView } from './components/AnalyticsView';
+import { AdminPanel } from './components/AdminPanel';
+import { AuthModal } from './components/AuthModal';
+import { BrandVoice, Document, Integration, Workspace, User } from './types';
 import { storage } from './services/storage';
-import { Sparkles, Layers, SearchCheck, FileText, Menu } from 'lucide-react';
+import { firebaseService } from './services/firebase';
+import { Sparkles, Layers, SearchCheck, FileText, Menu, TrendingUp, ShieldCheck } from 'lucide-react';
 
 export default function App() {
   // Global State
@@ -25,12 +29,14 @@ export default function App() {
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [documents, setDocuments] = useState<Document[]>([]);
   const [activeDocument, setActiveDocument] = useState<Document | undefined>(undefined);
+  const [currentUser, setCurrentUser] = useState<User>(storage.getUser());
 
   // Responsive Mobile Navigation Drawer State
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Modals
   const [isPricingOpen, setIsPricingOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [serpModalKeyword, setSerpModalKeyword] = useState<string | null>(null);
 
   // Initial load
@@ -41,6 +47,9 @@ export default function App() {
     const currentWs = storage.getActiveWorkspace();
     setActiveWorkspace(currentWs);
 
+    const usr = storage.getUser();
+    setCurrentUser(usr);
+
     if (currentWs) {
       setBrandVoices(storage.getBrandVoices(currentWs.id));
       setIntegrations(storage.getIntegrations(currentWs.id));
@@ -50,6 +59,16 @@ export default function App() {
 
   useEffect(() => {
     reloadData();
+    // Sync current user profile with Firebase
+    const usr = storage.getUser();
+    if (usr && usr.email) {
+      firebaseService.getUserProfile(usr.id, usr.email, usr.name).then((profile) => {
+        storage.setUser(profile);
+        setCurrentUser(profile);
+      }).catch((e) => {
+        console.warn('Firebase profile load info:', e);
+      });
+    }
   }, []);
 
   const handleWorkspaceChange = (ws: Workspace) => {
@@ -63,6 +82,12 @@ export default function App() {
   const handleOpenDocumentInOptimizer = (doc: Document) => {
     setActiveDocument(doc);
     setCurrentView('seo');
+  };
+
+  const handleUserUpdated = (updatedUser: User) => {
+    setCurrentUser(updatedUser);
+    storage.setUser(updatedUser);
+    reloadData();
   };
 
   if (!activeWorkspace) {
@@ -87,7 +112,7 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col antialiased">
       {/* Top Navigation */}
       <Navbar
-        user={storage.getUser()}
+        user={currentUser}
         workspaces={workspaces}
         activeWorkspace={activeWorkspace}
         onSelectWorkspace={(id) => {
@@ -95,6 +120,7 @@ export default function App() {
           if (ws) handleWorkspaceChange(ws);
         }}
         onOpenPricing={() => setIsPricingOpen(true)}
+        onOpenAuth={() => setIsAuthModalOpen(true)}
         onNewArticle={() => {
           setCurrentView('generator');
           setIsMobileMenuOpen(false);
@@ -108,8 +134,8 @@ export default function App() {
         onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
       />
 
-      {/* Main App Layout */}
-      <div className="flex-1 flex overflow-hidden relative">
+      {/* Main Responsive SaaS Layout: Sidebar & Page Canvas */}
+      <div className="flex-1 flex flex-col md:flex-row w-full min-h-[calc(100vh-4rem)]">
         {/* Responsive Sidebar / Mobile Drawer */}
         <Sidebar
           currentView={currentView}
@@ -119,13 +145,14 @@ export default function App() {
           }}
           documentCount={documents.length}
           workspace={activeWorkspace}
+          user={currentUser}
           onOpenPricing={() => setIsPricingOpen(true)}
           isOpen={isMobileMenuOpen}
           onClose={() => setIsMobileMenuOpen(false)}
         />
 
         {/* Dynamic Main Workspace Content Canvas */}
-        <main className="flex-1 overflow-y-auto min-h-[calc(100vh-64px)] pb-24 md:pb-16 px-2 sm:px-4 md:px-6">
+        <main className="flex-1 min-w-0 py-6 md:py-8 px-3 sm:px-6 lg:px-10 max-w-[1440px] w-full mx-auto pb-28 md:pb-20">
           {currentView === 'generator' && (
             <ArticleGenerator
               workspace={activeWorkspace}
@@ -160,6 +187,24 @@ export default function App() {
                 reloadData();
                 setActiveDocument(doc);
               }}
+            />
+          )}
+
+          {currentView === 'analytics' && (
+            <AnalyticsView
+              workspace={activeWorkspace}
+              documents={documents}
+              onOpenDocument={handleOpenDocumentInOptimizer}
+              onNewArticle={() => setCurrentView('generator')}
+            />
+          )}
+
+          {currentView === 'admin' && (
+            <AdminPanel
+              currentUser={currentUser}
+              workspace={activeWorkspace}
+              onRefreshData={reloadData}
+              onAdminLoginSuccess={handleUserUpdated}
             />
           )}
 
@@ -225,6 +270,19 @@ export default function App() {
 
         <button
           onClick={() => {
+            setCurrentView('analytics');
+            setIsMobileMenuOpen(false);
+          }}
+          className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+            currentView === 'analytics' ? 'text-indigo-600' : 'text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <TrendingUp className="w-4 h-4" />
+          <span>Analytics</span>
+        </button>
+
+        <button
+          onClick={() => {
             setCurrentView('bulk');
             setIsMobileMenuOpen(false);
           }}
@@ -238,28 +296,15 @@ export default function App() {
 
         <button
           onClick={() => {
-            setCurrentView('seo');
+            setCurrentView('admin');
             setIsMobileMenuOpen(false);
           }}
           className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
-            currentView === 'seo' ? 'text-indigo-600' : 'text-slate-500 hover:text-slate-800'
+            currentView === 'admin' ? 'text-amber-600' : 'text-slate-500 hover:text-slate-800'
           }`}
         >
-          <SearchCheck className="w-4 h-4" />
-          <span>SEO</span>
-        </button>
-
-        <button
-          onClick={() => {
-            setCurrentView('documents');
-            setIsMobileMenuOpen(false);
-          }}
-          className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
-            currentView === 'documents' ? 'text-indigo-600' : 'text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          <span>Library</span>
+          <ShieldCheck className="w-4 h-4" />
+          <span>Admin</span>
         </button>
 
         <button
@@ -279,6 +324,18 @@ export default function App() {
         isOpen={isPricingOpen}
         onClose={() => setIsPricingOpen(false)}
         onPlanUpdated={reloadData}
+      />
+
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        currentUser={currentUser}
+        onUserChanged={handleUserUpdated}
+        onOpenPricing={() => {
+          setIsAuthModalOpen(false);
+          setIsPricingOpen(true);
+        }}
+        workspaceId={activeWorkspace.id}
       />
 
       <SerpResearchModal

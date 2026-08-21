@@ -8,18 +8,20 @@ import {
   FileText,
   Mic,
   Share2,
-  CreditCard,
-  Globe,
   Zap,
   X,
+  TrendingUp,
+  ShieldCheck,
 } from 'lucide-react';
-import { Workspace } from '../types';
+import { Workspace, User } from '../types';
+import { firebaseService } from '../services/firebase';
 
 interface SidebarProps {
   currentView: string;
   onNavigate: (view: string) => void;
   documentCount: number;
   workspace?: Workspace;
+  user?: User;
   onOpenPricing?: () => void;
   isOpen?: boolean;
   onClose?: () => void;
@@ -30,10 +32,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onNavigate,
   documentCount,
   workspace,
+  user,
   onOpenPricing,
   isOpen = false,
   onClose,
 }) => {
+  const isAdmin = user ? firebaseService.isAdmin(user.email) || user.role === 'admin' : false;
+
   const mainNavItems = [
     {
       id: 'generator',
@@ -52,6 +57,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'SEO Optimizer',
       icon: SearchCheck,
       badge: 'Score 0-100',
+    },
+    {
+      id: 'analytics',
+      label: 'Analytics & SERP',
+      icon: TrendingUp,
+      badge: 'Live',
     },
     {
       id: 'rewriter',
@@ -83,15 +94,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: Share2,
     },
     {
-      id: 'landing',
-      label: 'Pricing & ROI Showcase',
-      icon: Globe,
+      id: 'admin',
+      label: 'Admin Control Panel',
+      icon: ShieldCheck,
+      badge: 'Admin',
     },
   ];
-
-  const creditsRemaining = workspace?.creditsRemaining ?? 50;
-  const creditsTotal = workspace?.creditsTotal ?? 100;
-  const creditPct = Math.min(100, Math.max(0, Math.round((creditsRemaining / creditsTotal) * 100)));
 
   const handleNavClick = (id: string) => {
     onNavigate(id);
@@ -100,144 +108,187 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
+  const navContent = (
+    <div className="flex flex-col justify-between h-full">
+      <div className="p-4 sm:p-5 space-y-6">
+        {/* Mobile Top Header */}
+        <div className="flex items-center justify-between md:hidden pb-3 border-b border-slate-100">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-xs">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <span className="font-bold text-sm text-slate-900">ContentForge AI</span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close menu"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Main Menu */}
+        <div>
+          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-3 mb-2.5">
+            Creation Suite
+          </div>
+          <nav className="space-y-1">
+            {mainNavItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNavClick(item.id)}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs transition-all ${
+                    isActive
+                      ? 'bg-indigo-600 text-white font-bold shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-semibold'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 truncate">
+                    <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                    <span className="truncate">{item.label}</span>
+                  </div>
+                  {item.badge && (
+                    <span
+                      className={`text-[9px] px-2 py-0.5 rounded-md font-extrabold ${
+                        isActive
+                          ? 'bg-white/20 text-white'
+                          : 'bg-slate-200/80 text-slate-600'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Workspace & Tools */}
+        <div>
+          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-3 mb-2.5">
+            Management & Settings
+          </div>
+          <nav className="space-y-1">
+            {toolsNavItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNavClick(item.id)}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs transition-all ${
+                    isActive
+                      ? 'bg-indigo-600 text-white font-bold shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-semibold'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 truncate">
+                    <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                    <span className="truncate">{item.label}</span>
+                  </div>
+                  {item.count !== undefined && (
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
+                        isActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                  )}
+                  {item.badge && item.count === undefined && (
+                    <span
+                      className={`text-[9px] px-2 py-0.5 rounded-md font-bold ${
+                        isActive ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </div>
+
+      {/* Credit Status Widget in Sidebar Footer */}
+      <div className="p-4 border-t border-slate-200/80 bg-slate-50/50">
+        <div className="bg-slate-900 rounded-2xl p-4 text-white shadow-sm space-y-3">
+          <div className="flex justify-between items-start">
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Plan & Quota</span>
+              <span className="text-xs font-bold text-white truncate max-w-[130px] block">
+                {user?.plan || 'Free Trial'}
+              </span>
+            </div>
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+              (user?.credits || 0) > 0
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : (user?.freeArticlesUsed || 0) < 2
+                ? 'bg-indigo-500/20 text-indigo-300'
+                : 'bg-rose-500/20 text-rose-300'
+            }`}>
+              {(user?.credits || 0) > 0 ? `${user?.credits} Credits` : `${Math.max(0, 2 - (user?.freeArticlesUsed || 0))}/2 Free`}
+            </span>
+          </div>
+
+          <div className="text-[11px] text-slate-300 space-y-1">
+            <div className="flex justify-between text-slate-400 text-[10px]">
+              <span>Trial Articles:</span>
+              <span className="font-mono text-slate-200">{user?.freeArticlesUsed || 0}/2 used</span>
+            </div>
+            <div className="flex justify-between text-slate-400 text-[10px]">
+              <span>Paid Credits:</span>
+              <span className="font-mono text-emerald-400 font-bold">{user?.credits || 0} left</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (onOpenPricing) onOpenPricing();
+              if (onClose) onClose();
+            }}
+            className="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2.5 rounded-xl transition-all shadow-xs flex items-center justify-center space-x-1.5"
+          >
+            <Zap className="w-3.5 h-3.5" />
+            <span>{(user?.credits || 0) > 0 ? 'Buy More (NayaPay)' : 'Upgrade / Buy Credits'}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <>
       {/* Mobile Backdrop */}
       {isOpen && (
         <div
           onClick={onClose}
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 md:hidden transition-opacity"
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 md:hidden transition-opacity"
         />
       )}
 
-      {/* Sidebar Navigation Drawer */}
-      <aside
-        className={`fixed md:sticky top-0 md:top-16 left-0 z-50 md:z-30 w-72 md:w-64 bg-white border-r border-slate-200 flex flex-col justify-between flex-shrink-0 h-full md:h-[calc(100vh-4rem)] transition-transform duration-300 ease-in-out overflow-y-auto ${
-          isOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'
+      {/* Mobile Drawer */}
+      <div
+        className={`fixed inset-y-0 left-0 z-50 w-72 bg-white flex flex-col justify-between shadow-2xl transition-transform duration-300 ease-out md:hidden ${
+          isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="p-4 space-y-6">
-          {/* Mobile Top Header */}
-          <div className="flex items-center justify-between md:hidden pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center text-white">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <span className="font-bold text-sm text-slate-900">ContentForge AI</span>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+        {navContent}
+      </div>
 
-          {/* Main Menu */}
-          <div>
-            <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-2 mb-2">
-              Main Menu
-            </div>
-            <nav className="space-y-1">
-              {mainNavItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = currentView === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => handleNavClick(item.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors ${
-                      isActive
-                        ? 'bg-indigo-50 text-indigo-700 font-semibold shadow-xs'
-                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 truncate">
-                      <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
-                      <span className="truncate">{item.label}</span>
-                    </div>
-                    {item.badge && (
-                      <span
-                        className={`text-[9px] px-1.5 py-0.5 rounded-md font-semibold ${
-                          isActive
-                            ? 'bg-indigo-200/70 text-indigo-800'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          {/* Workspace & Tools */}
-          <div>
-            <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-2 mb-2">
-              Integrations & Assets
-            </div>
-            <nav className="space-y-1">
-              {toolsNavItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = currentView === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => handleNavClick(item.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors ${
-                      isActive
-                        ? 'bg-indigo-50 text-indigo-700 font-semibold shadow-xs'
-                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 truncate">
-                      <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
-                      <span className="truncate">{item.label}</span>
-                    </div>
-                    {item.count !== undefined && (
-                      <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
-                          isActive ? 'bg-indigo-200/70 text-indigo-800' : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {item.count}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-        </div>
-
-        {/* Credit Status Widget in Sidebar Footer (High Density Slate Theme) */}
-        <div className="p-4 border-t border-slate-100 bg-white">
-          <div className="bg-slate-900 rounded-xl p-4 text-white shadow-sm">
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-xs font-medium text-slate-400">Credits</span>
-              <span className="text-xs font-bold text-white">
-                {creditsRemaining} / {creditsTotal}
-              </span>
-            </div>
-            <div className="w-full bg-slate-700 h-1.5 rounded-full mb-3 overflow-hidden">
-              <div
-                className="bg-indigo-500 h-1.5 rounded-full transition-all"
-                style={{ width: `${creditPct}%` }}
-              ></div>
-            </div>
-            <button
-              onClick={() => {
-                if (onOpenPricing) onOpenPricing();
-                if (onClose) onClose();
-              }}
-              className="w-full bg-white text-slate-900 text-xs font-bold py-2 rounded-lg hover:bg-slate-100 transition-colors shadow-xs"
-            >
-              Upgrade Plan
-            </button>
-          </div>
-        </div>
+      {/* Desktop Integrated Sidebar */}
+      <aside className="hidden md:flex md:flex-col md:w-64 lg:w-72 shrink-0 bg-white border-r border-slate-200/90 self-stretch min-h-[calc(100vh-4rem)] md:sticky md:top-16 md:h-[calc(100vh-4rem)] overflow-y-auto">
+        {navContent}
       </aside>
     </>
   );

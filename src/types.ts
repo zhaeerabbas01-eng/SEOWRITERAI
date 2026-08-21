@@ -1,10 +1,75 @@
 export type PlanType = 'free' | 'starter' | 'growth' | 'agency' | 'scale' | 'pro';
 
+export type UserRole = 'admin' | 'user';
+
 export interface User {
   id: string;
   name: string;
   email: string;
   avatarUrl?: string;
+  role?: UserRole;
+  freeArticlesUsed?: number;
+  freeArticlesLimit?: number;
+  credits?: number;
+  plan?: string;
+  createdAt?: string;
+}
+
+export interface PaymentRequest {
+  id: string;
+  userId: string;
+  userEmail: string;
+  userName: string;
+  planId: string;
+  planName: string;
+  amount: number;
+  currency: string;
+  paymentMethod: 'bank' | 'card' | 'paypal';
+  accountName?: string;
+  accountNumber?: string;
+  iban?: string;
+  txRef?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  creditsToAdd: number;
+  createdAt: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+}
+
+export interface AnalyticsSummary {
+  totalArticles: number;
+  avgSeoScore: number;
+  totalWordsGenerated: number;
+  estimatedOrganicTraffic: number;
+  serpRankChangeAvg: number;
+  performanceHistory: {
+    date: string;
+    articles: number;
+    avgScore: number;
+    words: number;
+    traffic: number;
+  }[];
+  keywordRankings: {
+    keyword: string;
+    currentRank: number;
+    previousRank: number;
+    volume: number;
+    difficulty: number;
+    articleTitle: string;
+    trend: 'up' | 'down' | 'stable';
+    serpHistory: { day: string; rank: number }[];
+  }[];
+  scoreDistribution: {
+    grade: string;
+    count: number;
+    percentage: number;
+    color: string;
+  }[];
+  categoryBreakdown: {
+    type: string;
+    count: number;
+    percentage: number;
+  }[];
 }
 
 export interface Workspace {

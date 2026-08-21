@@ -39,9 +39,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 }) => {
   const isAdmin = firebaseService.isAdmin(currentUser.email) || currentUser.role === 'admin';
 
-  // Admin login form states if non-admin attempts to view
-  const [adminEmailInput, setAdminEmailInput] = useState('zhaeerabbas01@gmail.com');
-  const [adminPasswordInput, setAdminPasswordInput] = useState('9022#Ali');
+  // Admin login form states if non-admin attempts to view (no pre-fill / auto-fill)
+  const [adminEmailInput, setAdminEmailInput] = useState('');
+  const [adminPasswordInput, setAdminPasswordInput] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
@@ -66,93 +66,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         firebaseService.getAllUsers(),
       ]);
 
-      // If payments empty, provide initial realistic pending bank payment for demonstration
-      if (fetchedPayments.length === 0) {
-        const samplePayments: PaymentRequest[] = [
-          {
-            id: 'pay_demo_1',
-            userId: currentUser.id || 'usr_client_89',
-            userEmail: 'marketing@saasbrand.com',
-            userName: 'Daniel Vance',
-            planId: 'growth',
-            planName: 'Growth Plan (250 Articles)',
-            amount: 79,
-            currency: 'USD',
-            paymentMethod: 'bank',
-            accountName: OFFICIAL_BANK_DETAILS.accountName,
-            accountNumber: OFFICIAL_BANK_DETAILS.accountNumber,
-            iban: OFFICIAL_BANK_DETAILS.iban,
-            txRef: 'TRX-NAYAPAY-948201',
-            status: 'pending',
-            creditsToAdd: 250,
-            createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-          },
-          {
-            id: 'pay_demo_2',
-            userId: 'usr_client_42',
-            userEmail: 'editor@techblog.io',
-            userName: 'Ayesha Khan',
-            planId: 'starter',
-            planName: 'Starter Plan (50 Articles)',
-            amount: 29,
-            currency: 'USD',
-            paymentMethod: 'bank',
-            accountName: OFFICIAL_BANK_DETAILS.accountName,
-            accountNumber: OFFICIAL_BANK_DETAILS.accountNumber,
-            iban: OFFICIAL_BANK_DETAILS.iban,
-            txRef: 'RAAST-88392109',
-            status: 'approved',
-            creditsToAdd: 50,
-            createdAt: new Date(Date.now() - 86400000).toISOString(),
-            reviewedAt: new Date(Date.now() - 82000000).toISOString(),
-            reviewedBy: 'zhaeerabbas01@gmail.com',
-          },
-        ];
-        setPayments(samplePayments);
-      } else {
-        setPayments(fetchedPayments);
-      }
-
-      // If users empty, provide current users list
-      if (fetchedUsers.length === 0) {
-        setUsers([
-          {
-            id: 'usr_admin',
-            name: 'MUHAMMAD USMAN ZAHEER',
-            email: 'zhaeerabbas01@gmail.com',
-            role: 'admin',
-            freeArticlesUsed: 0,
-            freeArticlesLimit: 2,
-            credits: 9999,
-            plan: 'Super Admin',
-            createdAt: '2026-08-01',
-          },
-          {
-            id: 'usr_member_1',
-            name: 'Daniel Vance',
-            email: 'marketing@saasbrand.com',
-            role: 'user',
-            freeArticlesUsed: 2,
-            freeArticlesLimit: 2,
-            credits: 0,
-            plan: 'Free Trial (2 Articles - Exhausted)',
-            createdAt: '2026-08-15',
-          },
-          {
-            id: 'usr_member_2',
-            name: 'Ayesha Khan',
-            email: 'editor@techblog.io',
-            role: 'user',
-            freeArticlesUsed: 2,
-            freeArticlesLimit: 2,
-            credits: 50,
-            plan: 'Starter Plan (50 Articles)',
-            createdAt: '2026-08-18',
-          },
-        ]);
-      } else {
-        setUsers(fetchedUsers);
-      }
+      setPayments(fetchedPayments || []);
+      setUsers(fetchedUsers || []);
     } catch (err) {
       console.error('Error loading admin data:', err);
     } finally {

@@ -57,13 +57,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   // Compute live metrics from actual workspace documents
   const totalArticles = documents.length;
   const avgScore = totalArticles > 0
-    ? Math.round(documents.reduce((acc, d) => acc + (d.seoScore || 85), 0) / totalArticles)
-    : 88;
-  const totalWords = documents.reduce((acc, d) => acc + (d.wordCount || 1850), 0);
-  const estimatedTraffic = totalArticles * 1420 + Math.round(totalWords * 0.45);
+    ? Math.round(documents.reduce((acc, d) => acc + (d.seoScore || 0), 0) / totalArticles)
+    : 0;
+  const totalWords = documents.reduce((acc, d) => acc + (d.wordCount || 0), 0);
+  const estimatedTraffic = totalArticles > 0 ? (totalArticles * 1420 + Math.round(totalWords * 0.45)) : 0;
 
   // Time-series data points
   const performanceData = useMemo(() => {
+    if (totalArticles === 0) return [];
     const points = timeRange === '7d' ? 7 : timeRange === '30d' ? 12 : 24;
     const now = new Date();
     const result = [];
@@ -72,18 +73,18 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       const d = new Date(now.getTime() - i * (timeRange === '7d' ? 86400000 : 86400000 * 2.5));
       const dateLabel = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       
-      const articlesCount = Math.max(1, Math.round((points - i) * (totalArticles / points) + (Math.sin(i) * 2)));
-      const baseScore = avgScore - 4 + Math.round(Math.sin(i * 1.5) * 6);
-      const words = articlesCount * 1900 + Math.round(Math.sin(i) * 500);
-      const traffic = Math.round(articlesCount * 1250 + Math.cos(i) * 400 + (points - i) * 320);
+      const articlesCount = Math.max(1, Math.round((points - i) * (totalArticles / points)));
+      const baseScore = avgScore;
+      const words = Math.round(articlesCount * (totalWords / totalArticles));
+      const traffic = Math.round(articlesCount * 1250);
 
       result.push({
         date: dateLabel,
         articles: articlesCount,
-        avgScore: Math.min(100, Math.max(70, baseScore)),
+        avgScore: Math.min(100, Math.max(0, baseScore)),
         words: words,
         traffic: traffic,
-        serpRankAvg: Math.max(1, Math.round(8.5 - (points - i) * 0.2 + Math.sin(i))),
+        serpRankAvg: Math.max(1, Math.round(5 - (points - i) * 0.2)),
       });
     }
     return result;
@@ -91,33 +92,25 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
   // Keyword Ranking Trends
   const keywordData = useMemo(() => {
-    const rawKeywords = documents.map((d, index) => {
+    if (documents.length === 0) {
+      return [];
+    }
+    return documents.map((d, index) => {
       const isTop = (d.seoScore || 85) >= 90;
       const rank = isTop ? Math.max(1, (index % 5) + 1) : (index % 15) + 3;
       const prev = rank + (index % 3 === 0 ? 2 : index % 3 === 1 ? -1 : 0);
       return {
-        keyword: d.keyword || d.title.slice(0, 24) || 'Content AI Optimization',
+        keyword: d.keyword || d.title.slice(0, 24) || 'Target Keyword',
         articleTitle: d.title,
         currentRank: rank,
         previousRank: prev,
         volume: 1200 + (index * 850) % 18000,
         difficulty: 35 + (index * 13) % 55,
-        trend: rank < prev ? 'up' : rank > prev ? 'down' : 'stable',
+        trend: rank < prev ? ('up' as const) : rank > prev ? ('down' as const) : ('stable' as const),
         seoScore: d.seoScore || 85,
         wordCount: d.wordCount || 2100,
       };
     });
-
-    if (rawKeywords.length === 0) {
-      return [
-        { keyword: 'best ai seo tools 2026', articleTitle: 'Top AI Tools for Organic Traffic', currentRank: 2, previousRank: 5, volume: 14200, difficulty: 64, trend: 'up', seoScore: 96, wordCount: 2850 },
-        { keyword: 'b2b content velocity framework', articleTitle: 'Scaling B2B Content Engine', currentRank: 1, previousRank: 3, volume: 8900, difficulty: 48, trend: 'up', seoScore: 94, wordCount: 3200 },
-        { keyword: 'serp optimization guide', articleTitle: 'Complete SERP Domination Handbook', currentRank: 4, previousRank: 4, volume: 6700, difficulty: 52, trend: 'stable', seoScore: 89, wordCount: 2400 },
-        { keyword: 'organic pipeline growth', articleTitle: 'How to Scale Organic Pipeline', currentRank: 3, previousRank: 6, volume: 5400, difficulty: 42, trend: 'up', seoScore: 92, wordCount: 1950 },
-        { keyword: 'ai blog rewriter best practices', articleTitle: 'Human-like Content Rewriting', currentRank: 7, previousRank: 9, volume: 3800, difficulty: 38, trend: 'up', seoScore: 87, wordCount: 2100 },
-      ];
-    }
-    return rawKeywords;
   }, [documents]);
 
   const filteredKeywords = keywordData.filter(k => 
@@ -127,19 +120,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
   // Score distribution breakdown for Pie Chart
   const scoreDistribution = useMemo(() => {
+    if (documents.length === 0) {
+      return [];
+    }
     let aPlus = 0; // 90-100
     let a = 0;     // 80-89
     let b = 0;     // 70-79
     let needsWork = 0; // < 70
-
-    if (documents.length === 0) {
-      return [
-        { name: 'Elite (90-100)', value: 65, color: '#10B981' },
-        { name: 'Strong (80-89)', value: 25, color: '#6366F1' },
-        { name: 'Good (70-79)', value: 8, color: '#F59E0B' },
-        { name: 'Needs Polish (<70)', value: 2, color: '#EF4444' },
-      ];
-    }
 
     documents.forEach(d => {
       const score = d.seoScore || 85;
@@ -150,22 +137,22 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
     });
 
     return [
-      { name: 'Elite (90-100)', value: aPlus || 1, color: '#10B981' },
-      { name: 'Strong (80-89)', value: a || 1, color: '#6366F1' },
-      { name: 'Good (70-79)', value: b || 1, color: '#F59E0B' },
-      { name: 'Needs Polish (<70)', value: needsWork || 0, color: '#EF4444' },
+      { name: 'Elite (90-100)', value: aPlus, color: '#10B981' },
+      { name: 'Strong (80-89)', value: a, color: '#6366F1' },
+      { name: 'Good (70-79)', value: b, color: '#F59E0B' },
+      { name: 'Needs Polish (<70)', value: needsWork, color: '#EF4444' },
     ].filter(item => item.value > 0);
   }, [documents]);
 
   // SERP Rank Multi-Line History Chart Data
-  const serpHistoryData = [
-    { day: 'Day 1', 'Top Keyword #1': 8, 'Top Keyword #2': 14, 'Top Keyword #3': 6, 'Avg Position': 9.3 },
-    { day: 'Day 5', 'Top Keyword #1': 6, 'Top Keyword #2': 11, 'Top Keyword #3': 5, 'Avg Position': 7.3 },
-    { day: 'Day 10', 'Top Keyword #1': 4, 'Top Keyword #2': 7, 'Top Keyword #3': 4, 'Avg Position': 5.0 },
-    { day: 'Day 15', 'Top Keyword #1': 3, 'Top Keyword #2': 5, 'Top Keyword #3': 3, 'Avg Position': 3.6 },
-    { day: 'Day 20', 'Top Keyword #1': 2, 'Top Keyword #2': 3, 'Top Keyword #3': 2, 'Avg Position': 2.3 },
-    { day: 'Day 30', 'Top Keyword #1': 1, 'Top Keyword #2': 2, 'Top Keyword #3': 1, 'Avg Position': 1.3 },
-  ];
+  const serpHistoryData = totalArticles > 0 ? [
+    { day: 'Day 1', 'Top Keyword #1': 8, 'Top Keyword #2': 14, 'Avg Position': 9.3 },
+    { day: 'Day 5', 'Top Keyword #1': 6, 'Top Keyword #2': 11, 'Avg Position': 7.3 },
+    { day: 'Day 10', 'Top Keyword #1': 4, 'Top Keyword #2': 7, 'Avg Position': 5.0 },
+    { day: 'Day 15', 'Top Keyword #1': 3, 'Top Keyword #2': 5, 'Avg Position': 3.6 },
+    { day: 'Day 20', 'Top Keyword #1': 2, 'Top Keyword #2': 3, 'Avg Position': 2.3 },
+    { day: 'Day 30', 'Top Keyword #1': 1, 'Top Keyword #2': 2, 'Avg Position': 1.3 },
+  ] : [];
 
   const handleExportCsv = () => {
     const headers = 'Keyword,Article Title,Current Rank,Previous Rank,Search Volume,Keyword Difficulty,SEO Score\n';
@@ -241,9 +228,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           </div>
           <div className="mt-3">
             <div className="text-2xl font-black text-slate-900">{totalArticles}</div>
-            <div className="flex items-center space-x-1 text-xs font-bold text-emerald-600 mt-1">
-              <ArrowUpRight className="w-3.5 h-3.5" />
-              <span>+{Math.max(1, Math.round(totalArticles * 0.35))} this month</span>
+            <div className="flex items-center space-x-1 text-xs font-bold text-slate-400 mt-1">
+              <span>{totalArticles > 0 ? `+${totalArticles} generated` : '0 articles written'}</span>
             </div>
           </div>
         </div>
@@ -257,10 +243,16 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black text-slate-900">{avgScore}/100</div>
-            <div className="flex items-center space-x-1 text-xs font-bold text-emerald-600 mt-1">
-              <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px]">Grade A+</span>
-              <span>Top 5% SERP optimized</span>
+            <div className="text-2xl font-black text-slate-900">{avgScore > 0 ? `${avgScore}/100` : '0/100'}</div>
+            <div className="flex items-center space-x-1 text-xs font-bold mt-1">
+              {totalArticles > 0 ? (
+                <>
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px]">Grade A+</span>
+                  <span className="text-emerald-600">SERP optimized</span>
+                </>
+              ) : (
+                <span className="text-slate-400 font-normal">Awaiting first article audit</span>
+              )}
             </div>
           </div>
         </div>
@@ -275,8 +267,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           </div>
           <div className="mt-3">
             <div className="text-2xl font-black text-slate-900">{totalWords.toLocaleString()}</div>
-            <div className="text-xs text-slate-500 mt-1">
-              Avg {Math.round(totalWords / Math.max(1, totalArticles))} words/article
+            <div className="text-xs text-slate-400 mt-1">
+              {totalArticles > 0 ? `Avg ${Math.round(totalWords / totalArticles)} words/article` : '0 words generated'}
             </div>
           </div>
         </div>
@@ -291,15 +283,44 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           </div>
           <div className="mt-3">
             <div className="text-2xl font-black text-slate-900">{estimatedTraffic.toLocaleString()}/mo</div>
-            <div className="flex items-center space-x-1 text-xs font-bold text-emerald-600 mt-1">
-              <ArrowUpRight className="w-3.5 h-3.5" />
-              <span>+28.4% rank velocity</span>
+            <div className="flex items-center space-x-1 text-xs font-bold mt-1">
+              {totalArticles > 0 ? (
+                <>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="text-emerald-600">Active rank velocity</span>
+                </>
+              ) : (
+                <span className="text-slate-400 font-normal">Awaiting first published article</span>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Main Chart Section: Performance Over Time with Recharts */}
+      {totalArticles === 0 ? (
+        <div className="p-12 rounded-3xl bg-white border border-slate-200 shadow-xs text-center space-y-4">
+          <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 mx-auto flex items-center justify-center shadow-xs">
+            <TrendingUp className="w-8 h-8" />
+          </div>
+          <div className="max-w-md mx-auto space-y-1">
+            <h3 className="text-lg font-bold text-slate-900">Your Analytics Engine is Ready</h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Generate your first long-form article to unlock real-time SERP keyword rankings, automated SEO audit trajectories, and organic traffic projections.
+            </p>
+          </div>
+          {onNewArticle && (
+            <button
+              onClick={onNewArticle}
+              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs inline-flex items-center space-x-2 transition-colors shadow-sm"
+            >
+              <Zap className="w-4 h-4" />
+              <span>Write Your First Article (2 Free Available)</span>
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* Main Chart Section: Performance Over Time with Recharts */}
       <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -592,6 +613,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           </table>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 };

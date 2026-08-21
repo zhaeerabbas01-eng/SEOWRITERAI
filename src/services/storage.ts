@@ -28,7 +28,7 @@ const INITIAL_USER: User = {
   freeArticlesUsed: 0,
   freeArticlesLimit: 2,
   credits: 0,
-  plan: 'Free Trial',
+  plan: 'Free Trial (2 Articles)',
 };
 
 export interface BankPaymentDetails {
@@ -49,233 +49,22 @@ export const OFFICIAL_BANK_DETAILS: BankPaymentDetails = {
 
 const INITIAL_WORKSPACES: Workspace[] = [
   {
-    id: 'ws_growth_1',
-    name: 'Growth Agency HQ',
-    ownerId: 'usr_default',
-    planId: 'growth',
-    creditsRemaining: 242,
-    creditsTotal: 250,
-    creditsResetAt: new Date(Date.now() + 24 * 86400000).toISOString(),
-    members: [
-      { id: 'm_1', userId: 'usr_default', name: 'MUHAMMAD USMAN ZAHEER', email: 'zhaeerabbas01@gmail.com', role: 'owner' },
-      { id: 'm_2', userId: 'usr_sarah', name: 'Sarah Chen', email: 'sarah@contentforge.ai', role: 'admin' },
-      { id: 'm_3', userId: 'usr_dev', name: 'Marcus Taylor', email: 'marcus@freelance.co', role: 'editor' },
-    ],
-  },
-  {
-    id: 'ws_personal',
-    name: 'Personal Affiliate Sites',
-    ownerId: 'usr_default',
-    planId: 'starter',
-    creditsRemaining: 48,
-    creditsTotal: 50,
-    creditsResetAt: new Date(Date.now() + 18 * 86400000).toISOString(),
-    members: [
-      { id: 'm_p1', userId: 'usr_default', name: 'MUHAMMAD USMAN ZAHEER', email: 'zhaeerabbas01@gmail.com', role: 'owner' },
-    ],
+    id: 'ws_default',
+    name: 'My Workspace',
+    ownerId: 'usr_guest',
+    planId: 'free',
+    creditsRemaining: 2,
+    creditsTotal: 2,
+    creditsResetAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+    members: [],
   },
 ];
 
-const INITIAL_BRAND_VOICES: BrandVoice[] = [
-  {
-    id: 'bv_saas_expert',
-    workspaceId: 'ws_growth_1',
-    name: 'B2B SaaS Thought Leader',
-    description: 'Authoritative, data-rich, concise with executive summary formatting and actionable frameworks.',
-    sampleText: 'Modern engineering teams are drowning in fragmented workflows. By consolidating micro-tools into a single developer platform, enterprise velocity increases by 38% without compromising security benchmarks.',
-    styleProfile: {
-      tone: 'Authoritative, strategic, and metrics-driven',
-      vocabularyLevel: 'Industry-standard executive vocabulary',
-      sentenceLength: 'Direct and impactful (12-16 words)',
-      traits: ['Data-backed assertions', 'Actionable frameworks', 'No corporate buzzwords', 'Clear business ROI focus'],
-      dos: ['Lead with metrics', 'Use numbered takeaway lists', 'Address technical leaders directly'],
-      donts: ['Avoid fluffy introductions', 'Never use vague hype words like synergy'],
-      formattingStyle: 'Executive summaries, bulleted checklists, and comparison matrices',
-    },
-    createdAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-  },
-  {
-    id: 'bv_affiliate_pro',
-    workspaceId: 'ws_growth_1',
-    name: 'Affiliate Review Specialist',
-    description: 'Conversational, highly objective, hands-on tester voice focused on real-world pros, cons, and buyer value.',
-    sampleText: 'After hands-on testing for 3 weeks in our studio, the battery life exceeded our expectations, lasting a full 14 hours. However, the companion app still needs polish before we can recommend it for power users.',
-    styleProfile: {
-      tone: 'Honest, enthusiastic yet balanced buyer advocate',
-      vocabularyLevel: 'Accessible, friendly everyday English',
-      sentenceLength: 'Conversational and varied',
-      traits: ['First-hand testing perspective', 'Clear pros/cons balance', 'Value-for-money verdict'],
-      dos: ['State who the product is best for', 'Highlight real pain points', 'Provide clear price-to-performance context'],
-      donts: ['Do not sound like a biased sales page', 'Never hide known product flaws'],
-      formattingStyle: 'Pros & Cons cards, Quick Spec tables, and "Who Should Buy" callouts',
-    },
-    createdAt: new Date(Date.now() - 10 * 86400000).toISOString(),
-  },
-];
+const INITIAL_BRAND_VOICES: BrandVoice[] = [];
 
-const INITIAL_DOCUMENTS: Document[] = [
-  {
-    id: 'doc_1',
-    workspaceId: 'ws_growth_1',
-    title: 'How to Scale B2B Content Marketing in 2026: The Complete Organic Playbook',
-    content: `# How to Scale B2B Content Marketing in 2026: The Complete Organic Playbook
+const INITIAL_DOCUMENTS: Document[] = [];
 
-Scaling organic traffic in 2026 is no longer about churning out generic 500-word blog posts. With search algorithms prioritizing deep entity coverage, search intent alignment, and genuine topical authority, modern growth teams must treat content production as an engineered pipeline.
-
-In this guide, we break down the exact high-velocity framework used by top-tier SaaS companies to scale organic pipeline from zero to 250k+ monthly visitors.
-
----
-
-## 1. Why Search Intent Alignment Outranks Pure Volume
-
-Historically, SEOs targeted high-volume keywords and stuffed secondary variations into long paragraphs. Today, Google's neural matching and semantic clustering evaluate **information gain**—how much unique, actionable value your piece provides compared to existing top-10 SERP results.
-
-> **Key Rule:** If your article only summarizes what competitors already said, you will struggle to crack the top 3. You need unique data, proprietary frameworks, or direct tactical workflows.
-
-### The 4 Pillars of Modern Topical Authority
-
-1. **Entity Depth:** Covering primary, secondary, and tertiary semantic concepts in natural context.
-2. **Structural Clarity:** Using clean H2/H3 hierarchies so crawlers and readers can instantly navigate the core thesis.
-3. **Rich Visual Schemas:** Interactive tables, structured summaries, and FAQ schema markup.
-4. **Actionable Conversion Bridges:** Seamlessly connecting informational search queries with commercial product workflows.
-
----
-
-## 2. Comparison: Traditional Content vs. AI-Augmented Workflow
-
-| Metric / Dimension | Traditional Agency Workflow | ContentForge AI Engine |
-| :--- | :--- | :--- |
-| **Turnaround Time** | 4 to 7 business days | Under 60 seconds |
-| **SERP Competitor Audit** | Manual 2-hour research | Instant live SERP entity extraction |
-| **Cost Per 2,500-Word Article** | $120 – $350 | ~$0.15 (High-efficiency Neural tier) |
-| **SEO Content Score** | Subjective proofreading | Real-time 20+ factor automated audit |
-| **Direct CMS Publishing** | Manual copy-paste | 1-Click WordPress & Shopify sync |
-
----
-
-## 3. Step-by-Step Blueprint to Execute High-Velocity SEO
-
-### Step 1: Target Underserved Long-Tail Queries
-Focus on high-intent commercial keywords where searchers have clear purchasing readiness. Instead of targeting *"SEO tools"*, target *"best AI SEO software for boutique marketing agencies"*.
-
-### Step 2: Extract Dominant Competitor Structures
-Audit the top 5 ranking URLs to identify:
-- Average word count targets
-- Common H2 themes that Google considers mandatory for the topic
-- Questions People Also Ask (PAA) to incorporate as dedicated FAQ modules
-
----
-
-## Frequently Asked Questions
-
-### What is the ideal word count for B2B SEO articles in 2026?
-Most competitive commercial keywords rank best between 1,800 and 2,800 words, provided the content maintains zero fluff and delivers high information density with tables, real examples, and checklists.
-
-### How often should we refresh published content?
-Audit your top 20 revenue-driving articles quarterly to update statistics, refresh internal links, and add new FAQ entities based on evolving search queries.`,
-    status: 'published',
-    keyword: 'B2B content marketing',
-    secondaryKeywords: ['organic SEO playbook', 'topical authority', 'SERP optimization', 'content velocity'],
-    language: 'English',
-    wordCount: 520,
-    seoScore: 94,
-    metaTitle: 'How to Scale B2B Content Marketing in 2026 | Playbook',
-    metaDescription: 'Discover the exact high-velocity organic content framework used by leading SaaS brands to dominate SERPs in 2026.',
-    slug: 'b2b-content-marketing-scale-2026',
-    brandVoiceId: 'bv_saas_expert',
-    featuredImageUrl: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1000&auto=format&fit=crop&q=80',
-    createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 1 * 86400000).toISOString(),
-    publishedTo: {
-      platform: 'wordpress',
-      url: 'https://blog.example.com/b2b-content-marketing-scale-2026',
-      publishedAt: new Date(Date.now() - 1 * 86400000).toISOString(),
-    },
-  },
-  {
-    id: 'doc_2',
-    workspaceId: 'ws_growth_1',
-    title: 'Top 7 Best Ergonomic Office Chairs for Programmers (2026 Review)',
-    content: `# Top 7 Best Ergonomic Office Chairs for Programmers (2026 Review)
-
-Spending 8 to 12 hours coding every day takes a heavy toll on your lumbar spine, neck alignment, and circulation. If you've been working from a generic gaming bucket seat or standard dining chair, upgrading to a dedicated ergonomic workstation chair is the single highest-ROI investment for your health.
-
-We spent over 120 hours testing 14 top-rated ergonomic chairs with software engineers of varying heights and postures. Below are our definitive top 7 picks for 2026.
-
----
-
-## Quick Comparison: Top Picks at a Glance
-
-| Chair Model | Best For | Lumbar Support Style | Max Weight | Price Tier |
-| :--- | :--- | :--- | :--- | :--- |
-| **Herman Miller Aeron** | Best Overall Ergonomics | PostureFit SL (Dual Zone) | 350 lbs | Premium ($$$$) |
-| **Steelcase Gesture** | Best for Multi-Device Posture | Core Equalizer | 400 lbs | Premium ($$$$) |
-| **Ergohuman Plus Gen 2** | Best Value High-End Mesh | Dynamic Auto-Adjust | 300 lbs | Mid-Range ($$$) |
-| **Autonomous ErgoChair Pro** | Best Budget Mid-Tier | Adjustable Tension Pad | 300 lbs | Budget ($$) |
-| **Secretlab Titan Evo** | Best Hybrid Work & Gaming | 4-Way L-ADAPT System | 390 lbs | Mid-Range ($$$) |
-
----
-
-## 1. Herman Miller Aeron — The Gold Standard for Breathability
-
-### Why It's Our #1 Choice
-The Herman Miller Aeron remains unmatched for all-day thermal comfort thanks to its patented 8Z Pellicle elastomeric mesh. It suspends your body weight evenly, eliminating pressure points on the sit bones.
-
-- **Pros:**
-  - Industry-leading 12-year 24/7 warranty
-  - 8Z Pellicle mesh keeps you cool in summer
-  - Forward-tilt lock for intense deep-work coding sessions
-- **Cons:**
-  - Rigid plastic outer rim can press against legs if you sit cross-legged
-  - Headrest must be purchased separately from third parties
-
-**Verdict:** The undisputed champion for programmers who prioritize posture hygiene and long-term durability.
-
----
-
-## Buying Guide: What Programmers Need in an Ergonomic Chair
-
-When evaluating chairs for extended keyboard and mouse use:
-1. **Dynamic Lumbar Tension:** Look for support that follows your lower back when shifting from upright typing to reclining.
-2. **4D Armrests:** Must adjust height, depth, angle, and width to prevent shoulder impingement and carpal tunnel stress.
-3. **Seat Depth Adjustment:** You should have 2-3 fingers of clearance between the seat edge and the back of your knees.`,
-    status: 'draft',
-    keyword: 'ergonomic office chairs for programmers',
-    secondaryKeywords: ['best desk chair for coding', 'lumbar support chair', 'Herman Miller Aeron review'],
-    language: 'English',
-    wordCount: 410,
-    seoScore: 89,
-    metaTitle: 'Top 7 Best Ergonomic Office Chairs for Programmers (2026)',
-    metaDescription: 'Tested by developers for developers. Discover the top 7 ergonomic office chairs with dynamic lumbar support and 4D armrests.',
-    slug: 'best-ergonomic-office-chairs-programmers',
-    brandVoiceId: 'bv_affiliate_pro',
-    createdAt: new Date(Date.now() - 4 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 3 * 86400000).toISOString(),
-  },
-];
-
-const INITIAL_INTEGRATIONS: Integration[] = [
-  {
-    id: 'int_wp_1',
-    workspaceId: 'ws_growth_1',
-    type: 'wordpress',
-    name: 'Growth Agency Tech Blog',
-    siteUrl: 'https://growth-techblog.example.com',
-    username: 'editor_alex',
-    appPassword: '•••• •••• •••• ••••',
-    status: 'connected',
-    lastSyncedAt: new Date(Date.now() - 86400000).toISOString(),
-  },
-  {
-    id: 'int_shopify_1',
-    workspaceId: 'ws_growth_1',
-    type: 'shopify',
-    name: 'Modern Ergonomics Store Blog',
-    siteUrl: 'https://modernergo.myshopify.com',
-    status: 'connected',
-    lastSyncedAt: new Date(Date.now() - 3 * 86400000).toISOString(),
-  },
-];
+const INITIAL_INTEGRATIONS: Integration[] = [];
 
 export const storage = {
   // User

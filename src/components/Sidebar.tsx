@@ -95,12 +95,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'WordPress & CMS Sync',
       icon: Share2,
     },
-    {
-      id: 'admin',
-      label: 'Admin Control Panel',
-      icon: ShieldCheck,
-      badge: 'Admin',
-    },
+    ...(isAdmin
+      ? [
+          {
+            id: 'admin',
+            label: 'Admin Control Panel',
+            icon: ShieldCheck,
+            badge: 'Admin',
+          },
+        ]
+      : []),
   ];
 
   const handleNavClick = (id: string) => {

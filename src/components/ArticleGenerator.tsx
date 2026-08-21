@@ -666,7 +666,7 @@ export const ArticleGenerator: React.FC<ArticleGeneratorProps> = ({
   );
 
   return (
-    <div className="max-w-6xl mx-auto p-4 md:p-8 space-y-8 pb-32">
+    <div className="max-w-6xl mx-auto p-4 md:p-8 space-y-8 pb-12">
       {/* Title Suggestions AI Modal */}
       <TitleSuggestionsModal
         keyword={mainKeyword || title}
@@ -1950,54 +1950,6 @@ export const ArticleGenerator: React.FC<ArticleGeneratorProps> = ({
         </div>
       )}
 
-      {/* FLOATING STICKY SUMMARY BOTTOM BAR (Prompt #3) */}
-      {stage === 'config' && activeMode === 'one_click' && (
-        <div className="fixed bottom-14 md:bottom-4 left-1/2 -translate-x-1/2 w-[94%] max-w-5xl bg-slate-900/95 backdrop-blur-md text-white rounded-2xl p-2.5 sm:p-3 sm:px-6 shadow-2xl border border-slate-800 z-35 flex items-center justify-between gap-2 sm:gap-3 animate-in slide-in-from-bottom">
-          <div className="flex items-center gap-1.5 sm:gap-3 text-xs overflow-hidden">
-            <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-bold text-[10px] flex-shrink-0">
-              {secondaryKeywords.length}/50 KW
-            </span>
-            <div className="flex items-center space-x-1 truncate">
-              <span className="text-slate-400 hidden xs:inline">Topic:</span>
-              <strong className="text-white truncate max-w-[90px] sm:max-w-[150px] md:max-w-[200px]">
-                {mainKeyword || title || 'New Article'}
-              </strong>
-            </div>
-            <span className="text-slate-700 hidden sm:inline">•</span>
-            <div className="hidden md:flex items-center space-x-1">
-              <span className="text-slate-400">Tone:</span>
-              <span className="text-slate-300 font-semibold">{tone}</span>
-            </div>
-            <span className="text-slate-700 hidden lg:inline">•</span>
-            <div className="hidden lg:flex items-center space-x-1">
-              <span className="text-slate-400">Size:</span>
-              <span className="text-slate-300 font-semibold">
-                {articleSize === 'small' ? '5-8 H2' : articleSize === 'medium' ? '9-12 H2' : '13-16 H2'}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0">
-            <button
-              onClick={() => {
-                setEnableOutlineEditor(true);
-                handleRun();
-              }}
-              className="hidden sm:flex px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold items-center space-x-1.5 transition-colors"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Magic Outline</span>
-            </button>
-            <button
-              onClick={handleRun}
-              className="px-4 py-2 sm:px-5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xs font-bold shadow-md flex items-center space-x-1.5 transition-all"
-            >
-              <Zap className="w-3.5 h-3.5" />
-              <span>Generate Now</span>
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -219,9 +219,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {error && (
-          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 flex items-center space-x-2">
-            <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-            <span>{error}</span>
+          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800 space-y-1">
+            <div className="flex items-start space-x-2 font-semibold text-rose-900">
+              <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-rose-600" />
+              <span>{error}</span>
+            </div>
+            {error.toLowerCase().includes('google sign-in') && (
+              <p className="text-[11px] text-slate-600 pl-6 leading-relaxed">
+                Tip: Email & Password registration works instantly with 2 Free Articles without any domain configuration!
+              </p>
+            )}
           </div>
         )}
 

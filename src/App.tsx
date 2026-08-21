@@ -37,7 +37,10 @@ export default function App() {
 
   // Modals
   const [isPricingOpen, setIsPricingOpen] = useState(false);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(() => {
+    const usr = storage.getUser();
+    return !usr?.email || usr?.id === 'usr_guest';
+  });
   const [serpModalKeyword, setSerpModalKeyword] = useState<string | null>(null);
 
   // Initial load
@@ -170,6 +173,7 @@ export default function App() {
           workspace={activeWorkspace}
           user={currentUser}
           onOpenPricing={() => setIsPricingOpen(true)}
+          onOpenAuth={() => setIsAuthModalOpen(true)}
           isOpen={isMobileMenuOpen}
           onClose={() => setIsMobileMenuOpen(false)}
         />
@@ -187,6 +191,7 @@ export default function App() {
               }}
               onOpenDocument={handleOpenDocumentInOptimizer}
               onOpenPricing={() => setIsPricingOpen(true)}
+              onOpenAuth={() => setIsAuthModalOpen(true)}
               onOpenSerpModal={(kw) => setSerpModalKeyword(kw)}
               onNavigate={setCurrentView}
             />
@@ -199,6 +204,7 @@ export default function App() {
               integrations={integrations}
               onOpenDocument={handleOpenDocumentInOptimizer}
               onOpenPricing={() => setIsPricingOpen(true)}
+              onOpenAuth={() => setIsAuthModalOpen(true)}
             />
           )}
 
@@ -236,6 +242,7 @@ export default function App() {
               workspace={activeWorkspace}
               onOpenDocument={handleOpenDocumentInOptimizer}
               onOpenPricing={() => setIsPricingOpen(true)}
+              onOpenAuth={() => setIsAuthModalOpen(true)}
             />
           )}
 
@@ -244,6 +251,7 @@ export default function App() {
               workspace={activeWorkspace}
               onOpenDocument={handleOpenDocumentInOptimizer}
               onOpenPricing={() => setIsPricingOpen(true)}
+              onOpenAuth={() => setIsAuthModalOpen(true)}
             />
           )}
 

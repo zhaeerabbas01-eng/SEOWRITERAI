@@ -25,6 +25,7 @@ interface AffiliateRoundupToolProps {
   workspace: Workspace;
   onOpenDocument?: (doc: Document) => void;
   onOpenPricing: () => void;
+  onOpenAuth?: () => void;
 }
 
 interface ProductItem {
@@ -40,6 +41,7 @@ export const AffiliateRoundupTool: React.FC<AffiliateRoundupToolProps> = ({
   workspace,
   onOpenDocument,
   onOpenPricing,
+  onOpenAuth,
 }) => {
   const [productCategory, setProductCategory] = useState('Compact Espresso Machines');
   const [targetKeyword, setTargetKeyword] = useState('best compact espresso machines');
@@ -104,8 +106,16 @@ export const AffiliateRoundupTool: React.FC<AffiliateRoundupToolProps> = ({
   const handleGenerate = async () => {
     if (!productCategory || !targetKeyword || products.length === 0) return;
 
-    // Check user quota & credits
+    // Check user authentication
     const currentUser = storage.getUser();
+    if (!currentUser.email || currentUser.id === 'usr_guest') {
+      if (onOpenAuth) {
+        onOpenAuth();
+      }
+      return;
+    }
+
+    // Check user quota & credits
     const usageCheck = await firebaseService.recordArticleUsage(
       currentUser.id || workspace.id,
       currentUser.email || 'user@example.com',

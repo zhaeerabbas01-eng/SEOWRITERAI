@@ -21,10 +21,14 @@ const STORAGE_KEYS = {
 };
 
 const INITIAL_USER: User = {
-  id: 'usr_default',
-  name: 'MUHAMMAD USMAN ZAHEER',
-  email: 'zhaeerabbas01@gmail.com',
-  avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+  id: 'usr_guest',
+  name: 'Guest User',
+  email: '',
+  role: 'user',
+  freeArticlesUsed: 0,
+  freeArticlesLimit: 2,
+  credits: 0,
+  plan: 'Free Trial',
 };
 
 export interface BankPaymentDetails {
@@ -281,7 +285,16 @@ export const storage = {
       localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(INITIAL_USER));
       return INITIAL_USER;
     }
-    return JSON.parse(raw);
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed.id === 'usr_default') {
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(INITIAL_USER));
+        return INITIAL_USER;
+      }
+      return parsed;
+    } catch {
+      return INITIAL_USER;
+    }
   },
 
   setUser(user: User): void {

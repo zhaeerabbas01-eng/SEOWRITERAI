@@ -35,6 +35,7 @@ interface BulkGeneratorProps {
   integrations: Integration[];
   onOpenDocument: (doc: Document) => void;
   onOpenPricing: () => void;
+  onOpenAuth?: () => void;
 }
 
 export const BulkGenerator: React.FC<BulkGeneratorProps> = ({
@@ -43,6 +44,7 @@ export const BulkGenerator: React.FC<BulkGeneratorProps> = ({
   integrations,
   onOpenDocument,
   onOpenPricing,
+  onOpenAuth,
 }) => {
   const [bulkInput, setBulkInput] = useState('');
   const [jobName, setJobName] = useState('New Bulk Article Batch');
@@ -118,6 +120,14 @@ Why TypeScript Dominates Enterprise Web Development, enterprise typescript, type
   };
 
   const runBatchQueue = async () => {
+    const currentUser = storage.getUser();
+    if (!currentUser.email || currentUser.id === 'usr_guest') {
+      if (onOpenAuth) {
+        onOpenAuth();
+      }
+      return;
+    }
+
     if (!activeJob || isProcessing) return;
 
     setIsProcessing(true);

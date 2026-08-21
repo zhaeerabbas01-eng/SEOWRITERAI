@@ -73,6 +73,7 @@ interface ArticleGeneratorProps {
   onDocumentCreated: (doc: Document) => void;
   onOpenDocument: (doc: Document) => void;
   onOpenPricing: () => void;
+  onOpenAuth?: () => void;
   onOpenSerpModal: (keyword: string) => void;
   onNavigate?: (view: string) => void;
 }
@@ -157,6 +158,7 @@ export const ArticleGenerator: React.FC<ArticleGeneratorProps> = ({
   onDocumentCreated,
   onOpenDocument,
   onOpenPricing,
+  onOpenAuth,
   onOpenSerpModal,
   onNavigate,
 }) => {
@@ -303,6 +305,14 @@ export const ArticleGenerator: React.FC<ArticleGeneratorProps> = ({
 
   // Start 1-Click Generation Flow
   const handleRun = async () => {
+    const currentUser = storage.getUser();
+    if (!currentUser.email || currentUser.id === 'usr_guest') {
+      if (onOpenAuth) {
+        onOpenAuth();
+      }
+      return;
+    }
+
     const effectiveKeyword = mainKeyword.trim() || (title.trim().slice(0, 60));
     const effectiveTitle = title.trim() || (mainKeyword.trim() ? `The Definitive Guide to ${mainKeyword}` : '');
 
@@ -356,6 +366,14 @@ export const ArticleGenerator: React.FC<ArticleGeneratorProps> = ({
     imageType: string;
     articleType: string;
   }) => {
+    const currentUser = storage.getUser();
+    if (!currentUser.email || currentUser.id === 'usr_guest') {
+      if (onOpenAuth) {
+        onOpenAuth();
+      }
+      return;
+    }
+
     setMainKeyword(cfg.prompt.slice(0, 60));
     setTitle(cfg.prompt);
     setTargetCountry(cfg.targetCountry);
@@ -375,8 +393,16 @@ export const ArticleGenerator: React.FC<ArticleGeneratorProps> = ({
     targetKeyword: string;
     customOutline?: ArticleOutline;
   }) => {
-    // 1. Quota & Credit Verification (2 Free Articles, then pay)
+    // 1. Authentication Check
     const currentUser = storage.getUser();
+    if (!currentUser.email || currentUser.id === 'usr_guest') {
+      if (onOpenAuth) {
+        onOpenAuth();
+      }
+      return;
+    }
+
+    // 2. Quota & Credit Verification (2 Free Articles, then pay)
     const usageCheck = await firebaseService.recordArticleUsage(
       currentUser.id || workspace.id,
       currentUser.email || 'user@example.com',

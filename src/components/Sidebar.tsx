@@ -23,6 +23,7 @@ interface SidebarProps {
   workspace?: Workspace;
   user?: User;
   onOpenPricing?: () => void;
+  onOpenAuth?: () => void;
   isOpen?: boolean;
   onClose?: () => void;
 }
@@ -34,6 +35,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   workspace,
   user,
   onOpenPricing,
+  onOpenAuth,
   isOpen = false,
   onClose,
 }) => {
@@ -254,13 +256,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => {
-              if (onOpenPricing) onOpenPricing();
+              if (!user?.email || user?.id === 'usr_guest') {
+                if (onOpenAuth) onOpenAuth();
+              } else {
+                if (onOpenPricing) onOpenPricing();
+              }
               if (onClose) onClose();
             }}
-            className="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2.5 rounded-xl transition-all shadow-xs flex items-center justify-center space-x-1.5"
+            className="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2.5 rounded-xl transition-all shadow-xs flex items-center justify-center space-x-1.5 cursor-pointer"
           >
             <Zap className="w-3.5 h-3.5" />
-            <span>{(user?.credits || 0) > 0 ? 'Buy More (NayaPay)' : 'Upgrade / Buy Credits'}</span>
+            <span>
+              {!user?.email || user?.id === 'usr_guest'
+                ? 'Sign In & Get 2 Free Articles'
+                : (user?.credits || 0) > 0
+                ? 'Buy More (NayaPay)'
+                : 'Upgrade / Buy Credits'}
+            </span>
           </button>
         </div>
       </div>

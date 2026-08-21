@@ -22,6 +22,7 @@ interface RewriterToolProps {
   workspace: Workspace;
   onOpenDocument?: (doc: Document) => void;
   onOpenPricing: () => void;
+  onOpenAuth?: () => void;
 }
 
 const REWRITE_MODES = [
@@ -58,6 +59,7 @@ export const RewriterTool: React.FC<RewriterToolProps> = ({
   workspace,
   onOpenDocument,
   onOpenPricing,
+  onOpenAuth,
 }) => {
   const [originalText, setOriginalText] = useState(
     `Modern cloud computing allows companies to scale servers quickly. However, managing Kubernetes clusters can be very complicated. Many engineers spend too much time fixing YAML configurations and handling ingress controllers. Using managed container services can help solve these problems and make deployment faster.`
@@ -78,8 +80,16 @@ export const RewriterTool: React.FC<RewriterToolProps> = ({
   const handleRewrite = async () => {
     if (!originalText.trim()) return;
 
-    // Check user quota & credits
+    // Check user authentication
     const currentUser = storage.getUser();
+    if (!currentUser.email || currentUser.id === 'usr_guest') {
+      if (onOpenAuth) {
+        onOpenAuth();
+      }
+      return;
+    }
+
+    // Check user quota & credits
     const usageCheck = await firebaseService.recordArticleUsage(
       currentUser.id || workspace.id,
       currentUser.email || 'user@example.com',

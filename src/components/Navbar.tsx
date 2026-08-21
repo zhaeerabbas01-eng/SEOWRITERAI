@@ -154,20 +154,32 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* User initials avatar & Auth dropdown */}
         <div className="relative">
-          <button
-            onClick={() => {
-              if (onOpenAuth) onOpenAuth();
-              else setShowUserMenu(!showUserMenu);
-            }}
-            className="flex items-center gap-1.5 pl-2 border-l border-slate-200 group focus:outline-none"
-          >
-            <div className={`w-8 h-8 rounded-full border flex items-center justify-center font-bold text-xs transition-all ${
-              isAdmin ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-indigo-100 border-indigo-200 text-indigo-700'
-            }`}>
-              {initials}
-            </div>
-            <ChevronDown className="w-3 h-3 text-slate-400 group-hover:text-slate-600" />
-          </button>
+          {!user.email || user.id === 'usr_guest' ? (
+            <button
+              onClick={() => {
+                if (onOpenAuth) onOpenAuth();
+              }}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs transition-all border border-indigo-200 shadow-2xs cursor-pointer"
+            >
+              <UserIcon className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Sign In / Register</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                if (onOpenAuth) onOpenAuth();
+                else setShowUserMenu(!showUserMenu);
+              }}
+              className="flex items-center gap-1.5 pl-2 border-l border-slate-200 group focus:outline-none cursor-pointer"
+            >
+              <div className={`w-8 h-8 rounded-full border flex items-center justify-center font-bold text-xs transition-all ${
+                isAdmin ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-indigo-100 border-indigo-200 text-indigo-700'
+              }`}>
+                {initials}
+              </div>
+              <ChevronDown className="w-3 h-3 text-slate-400 group-hover:text-slate-600" />
+            </button>
+          )}
         </div>
       </div>
     </header>

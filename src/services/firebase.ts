@@ -20,6 +20,8 @@ import {
   createUserWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
+  GoogleAuthProvider,
+  signInWithPopup,
   User as FirebaseUser,
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -388,6 +390,106 @@ export const firebaseService = {
     } catch (err) {
       console.error('Error resetting free articles:', err);
       return false;
+    }
+  },
+
+  // 1-Click Google Sign-In (Unified for Users & Admins)
+  signInWithGoogle: async (): Promise<User> => {
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const result = await signInWithPopup(auth, provider);
+      const fbUser = result.user;
+      const email = fbUser.email || '';
+      const isAdmin = isAdminEmail(email);
+
+      const user = await firebaseService.getUserProfile(
+        fbUser.uid,
+        email,
+        fbUser.displayName || (isAdmin ? 'MUHAMMAD USMAN ZAHEER (Admin)' : undefined)
+      );
+      if (fbUser.photoURL && user) {
+        user.avatarUrl = fbUser.photoURL;
+      }
+      return user;
+    } catch (err: any) {
+      console.error('Google Sign-in error:', err);
+      throw new Error(err.message || 'Google sign-in failed. Please try again or use Email & Password.');
+    }
+  },
+
+  // Unified Email & Password Login / Register (Handles regular users and auto-detects Admin)
+  loginUnified: async (
+    email: string,
+    password: string,
+    isSignUp: boolean = false,
+    displayName?: string
+  ): Promise<User> => {
+    const cleanEmail = email.trim().toLowerCase();
+    const isAdmin = isAdminEmail(cleanEmail);
+
+    // Master Admin password authentication
+    if (isAdmin) {
+      if (password !== ADMIN_DEFAULT_PASSWORD && password !== '9022#Ali') {
+        throw new Error('Incorrect administrator password. Please check your credentials.');
+      }
+
+      const adminUser: User = {
+        id: 'usr_admin_master',
+        name: 'MUHAMMAD USMAN ZAHEER (Admin)',
+        email: cleanEmail,
+        role: 'admin',
+        freeArticlesUsed: 0,
+        freeArticlesLimit: 2,
+        credits: 9999,
+        plan: 'Master Administrator',
+        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+      };
+
+      try {
+        await firebaseService.getUserProfile(adminUser.id, cleanEmail, adminUser.name);
+      } catch (e) {}
+
+      return adminUser;
+    }
+
+    // Standard User Firebase Auth / Profile flow
+    let uid = 'usr_' + Math.random().toString(36).substring(2, 9);
+    try {
+      if (isSignUp) {
+        const res = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+        uid = res.user.uid;
+      } else {
+        const res = await signInWithEmailAndPassword(auth, cleanEmail, password);
+        uid = res.user.uid;
+      }
+    } catch (authErr: any) {
+      if (isSignUp && authErr.code === 'auth/email-already-in-use') {
+        try {
+          const res = await signInWithEmailAndPassword(auth, cleanEmail, password);
+          uid = res.user.uid;
+        } catch (signInErr: any) {
+          throw new Error('Account already exists. Please enter your correct password or sign in.');
+        }
+      } else if (!isSignUp && (authErr.code === 'auth/user-not-found' || authErr.code === 'auth/invalid-credential')) {
+        throw new Error('Invalid email or password. Please verify your credentials or sign up.');
+      } else if (authErr.code === 'auth/weak-password') {
+        throw new Error('Password should be at least 6 characters.');
+      } else {
+        // Allow smooth fallback profile creation
+        console.warn('Firebase Auth notice:', authErr);
+      }
+    }
+
+    return await firebaseService.getUserProfile(uid, cleanEmail, displayName);
+  },
+
+  // Sign out
+  signOutUser: async (): Promise<void> => {
+    try {
+      await signOut(auth);
+    } catch (err) {
+      console.warn('Sign out warning:', err);
     }
   },
 };

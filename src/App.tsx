@@ -17,7 +17,8 @@ import { AdminPanel } from './components/AdminPanel';
 import { AuthModal } from './components/AuthModal';
 import { BrandVoice, Document, Integration, Workspace, User } from './types';
 import { storage } from './services/storage';
-import { firebaseService } from './services/firebase';
+import { firebaseService, auth } from './services/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 import { Sparkles, Layers, SearchCheck, FileText, Menu, TrendingUp, ShieldCheck } from 'lucide-react';
 
 export default function App() {
@@ -59,16 +60,38 @@ export default function App() {
 
   useEffect(() => {
     reloadData();
-    // Sync current user profile with Firebase
-    const usr = storage.getUser();
-    if (usr && usr.email) {
-      firebaseService.getUserProfile(usr.id, usr.email, usr.name).then((profile) => {
-        storage.setUser(profile);
-        setCurrentUser(profile);
-      }).catch((e) => {
-        console.warn('Firebase profile load info:', e);
-      });
-    }
+
+    // Listen to Firebase Auth state change (Google login / persistent sessions)
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      if (fbUser) {
+        try {
+          const profile = await firebaseService.getUserProfile(
+            fbUser.uid,
+            fbUser.email || undefined,
+            fbUser.displayName || undefined
+          );
+          if (fbUser.photoURL && profile) {
+            profile.avatarUrl = fbUser.photoURL;
+          }
+          storage.setUser(profile);
+          setCurrentUser(profile);
+        } catch (e) {
+          console.warn('Firebase user profile auth sync notice:', e);
+        }
+      } else {
+        const usr = storage.getUser();
+        if (usr && usr.email && usr.id !== 'usr_guest') {
+          firebaseService.getUserProfile(usr.id, usr.email, usr.name).then((profile) => {
+            storage.setUser(profile);
+            setCurrentUser(profile);
+          }).catch((e) => {
+            console.warn('Profile load notice:', e);
+          });
+        }
+      }
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const handleWorkspaceChange = (ws: Workspace) => {
